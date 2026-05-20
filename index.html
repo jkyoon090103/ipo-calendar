@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공모주 캘린더</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --text: #1a1916;
+    --text2: #6b6a65;
+    --text3: #9e9d98;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-dark: #085041;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --amber-dark: #412402;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-dark: #042C53;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border2);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot { width: 8px; height: 8px; background: var(--teal); border-radius: 50%; }
+  .header-meta { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    transition: border-color 0.15s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; letter-spacing: 0.3px; }
+  .stat-val { font-size: 28px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .month-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .nav-btns { display: flex; gap: 6px; }
+  .nav-btn {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text2);
+    transition: all 0.12s;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .legend-pip {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .cal-wrap {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .day-labels {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .day-label {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    padding: 8px 0;
+    font-weight: 500;
+  }
+  .day-label.sun { color: #E24B4A; }
+  .day-label.sat { color: var(--blue); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .day-cell {
+    min-height: 80px;
+    border-right: 0.5px solid var(--border);
+    border-bottom: 0.5px solid var(--border);
+    padding: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+  .day-cell:nth-child(7n) { border-right: none; }
+  .day-cell:hover { background: var(--surface2); }
+  .day-cell.empty { background: var(--bg); cursor: default; }
+  .day-cell.empty:hover { background: var(--bg); }
+  .day-cell.today { background: #f0faf6; }
+  .day-cell.selected { background: #e8f6f1; }
+
+  .day-num {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .day-cell.today .day-num {
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .day-cell.sun .day-num { color: #E24B4A; }
+  .day-cell.sat .day-num { color: var(--blue); }
+
+  .event-tag {
+    font-size: 9px;
+    border-radius: 3px;
+    padding: 2px 5px;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    line-height: 1.4;
+  }
+  .tag-sub { background: var(--teal-light); color: var(--teal-dark); }
+  .tag-end { background: #C0DD97; color: #173404; }
+  .tag-list { background: var(--amber-light); color: var(--amber-dark); }
+  .more-tag { font-size: 9px; color: var(--text3); }
+
+  .detail {
+    margin-top: 1.5rem;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    min-height: 80px;
+  }
+  .detail-date {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+  .detail-empty { font-size: 13px; color: var(--text3); }
+  .ipo-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ipo-row:last-child { border-bottom: none; }
+  .ipo-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .ipo-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .ipo-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .ipo-dates {
+    font-size: 11px;
+    color: var(--text3);
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    line-height: 1.8;
+  }
+
+  .upcoming-section { margin-top: 2rem; }
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border2);
+  }
+  .upcoming-list { display: flex; flex-direction: column; gap: 8px; }
+  .upcoming-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.12s;
+  }
+  .upcoming-card:hover { border-color: var(--border2); }
+  .upcoming-name { font-size: 14px; font-weight: 700; }
+  .upcoming-period { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .upcoming-dday {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+  }
+  .dday-soon { background: var(--teal-light); color: var(--teal-dark); }
+  .dday-future { background: var(--surface2); color: var(--text2); }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+    .stats-row { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-val { font-size: 22px; }
+    .day-cell { min-height: 52px; padding: 4px; }
+    .event-tag { display: none; }
+    .has-event::after {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--teal);
+      position: absolute;
+      bottom: 4px; right: 4px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    공모주 캘린더
+  </div>
+  <div class="header-meta" id="todayLabel"></div>
+</header>
+
+<main>
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="cal-header">
+    <div class="month-title" id="monthTitle"></div>
+    <div class="nav-btns">
+      <button class="nav-btn" onclick="changeMonth(-1)" aria-label="이전 달">&#8249;</button>
+      <button class="nav-btn" onclick="changeMonth(1)" aria-label="다음 달">&#8250;</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-pip" style="background:#5DCAA5"></div>청약 시작</div>
+    <div class="legend-item"><div class="legend-pip" style="background:#97C459"></div>청약 종료</div>
+    <div class="legend-item"><div class="legend-pip" style="background:#FAC775"></div>상장일</div>
+  </div>
+
+  <div class="cal-wrap">
+    <div class="day-labels">
+      <div class="day-label sun">일</div>
+      <div class="day-label">월</div>
+      <div class="day-label">화</div>
+      <div class="day-label">수</div>
+      <div class="day-label">목</div>
+      <div class="day-label">금</div>
+      <div class="day-label sat">토</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="detail" id="detail">
+    <div class="detail-empty">날짜를 클릭하면 상세 일정이 표시됩니다.</div>
+  </div>
+
+  <div class="upcoming-section">
+    <div class="section-title">다가오는 청약 일정</div>
+    <div class="upcoming-list" id="upcomingList"></div>
+  </div>
+</main>
+
+<footer>데이터는 수동 업데이트됩니다 · ipo-calendar</footer>
+
+<script>
+const IPOS = [
+  {name:"에이피알",      subStart:"2026-05-19",subEnd:"2026-05-20",listDate:"2026-05-28"},
+  {name:"케이뱅크",      subStart:"2026-05-26",subEnd:"2026-05-27",listDate:"2026-06-05"},
+  {name:"파두",          subStart:"2026-05-28",subEnd:"2026-05-29",listDate:"2026-06-09"},
+  {name:"DN오토모티브",  subStart:"2026-06-02",subEnd:"2026-06-03",listDate:"2026-06-11"},
+  {name:"스튜디오삼익",  subStart:"2026-06-09",subEnd:"2026-06-10",listDate:"2026-06-18"},
+  {name:"엔비티",        subStart:"2026-06-16",subEnd:"2026-06-17",listDate:"2026-06-25"},
+  {name:"오름테라퓨틱",  subStart:"2026-06-23",subEnd:"2026-06-24",listDate:"2026-07-02"},
+];
+
+const today = new Date();
+today.setHours(0,0,0,0);
+const todayKey = toKey(today);
+
+let cur = new Date(today.getFullYear(), today.getMonth(), 1);
+let selectedKey = null;
+
+document.getElementById('todayLabel').textContent =
+  today.toLocaleDateString('ko-KR', {year:'numeric',month:'long',day:'numeric'});
+
+function toKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function parseYMD(s) {
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function diffDays(a, b) {
+  return Math.round((a - b) / 86400000);
+}
+
+function eventsForDate(k) {
+  const evs = [];
+  IPOS.forEach(ipo => {
+    if (ipo.subStart === k) evs.push({...ipo, type:'sub-start'});
+    else if (ipo.subEnd === k) evs.push({...ipo, type:'sub-end'});
+    if (ipo.listDate === k)   evs.push({...ipo, type:'list'});
+  });
+  return evs;
+}
+
+function changeMonth(d) {
+  cur.setMonth(cur.getMonth() + d);
+  render();
+}
+
+function render() {
+  const y = cur.getFullYear(), m = cur.getMonth();
+  document.getElementById('monthTitle').textContent =
+    `${y}년 ${m+1}월`;
+
+  const lastDate = new Date(y, m+1, 0).getDate();
+  const monthStr = `${y}-${String(m+1).padStart(2,'0')}`;
+  const inMonth  = IPOS.filter(i => i.subStart.startsWith(monthStr) || (i.listDate||'').startsWith(monthStr));
+  const upcoming = IPOS.filter(i => parseYMD(i.subStart) >= today);
+  const listingM = IPOS.filter(i => i.listDate && i.listDate.startsWith(monthStr) && parseYMD(i.listDate) >= today);
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">이달 공모주</div>
+      <div class="stat-val">${inMonth.length}</div>
+      <div class="stat-sub">건</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">청약 예정</div>
+      <div class="stat-val">${upcoming.length}</div>
+      <div class="stat-sub">종목</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">이달 상장</div>
+      <div class="stat-val">${listingM.length}</div>
+      <div class="stat-sub">건</div>
+    </div>
+  `;
+
+  const firstDow = new Date(y, m, 1).getDay();
+  let html = '';
+  for (let i = 0; i < firstDow; i++) html += `<div class="day-cell empty"></div>`;
+
+  for (let d = 1; d <= lastDate; d++) {
+    const dow = (firstDow + d - 1) % 7;
+    const k = `${monthStr}-${String(d).padStart(2,'0')}`;
+    const evs = eventsForDate(k);
+    const isToday = k === todayKey;
+    const isSel   = k === selectedKey;
+    const isSun   = dow === 0, isSat = dow === 6;
+    let cls = 'day-cell';
+    if (isToday) cls += ' today';
+    if (isSel)   cls += ' selected';
+    if (isSun)   cls += ' sun';
+    if (isSat)   cls += ' sat';
+    if (evs.length) cls += ' has-event';
+
+    let tags = evs.slice(0,2).map(e => {
+      const c = e.type==='sub-start'?'tag-sub':e.type==='sub-end'?'tag-end':'tag-list';
+      const l = e.type==='sub-start'?'청약▶':e.type==='sub-end'?'청약■':'상장★';
+      return `<span class="event-tag ${c}">${l} ${e.name}</span>`;
+    }).join('');
+    if (evs.length > 2) tags += `<span class="more-tag">+${evs.length-2}</span>`;
+
+    html += `<div class="${cls}" onclick="showDetail('${k}')">
+      <div class="day-num">${d}</div>
+      ${tags}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+
+  renderUpcoming();
+}
+
+function showDetail(k) {
+  selectedKey = k;
+  render();
+  const evs = eventsForDate(k);
+  const [y,m,d] = k.split('-');
+  const panel = document.getElementById('detail');
+
+  if (!evs.length) {
+    panel.innerHTML = `<div class="detail-date">${y}.${m}.${d}</div><div class="detail-empty">예정된 공모주 일정이 없습니다.</div>`;
+    return;
+  }
+
+  const grouped = {};
+  evs.forEach(e => {
+    if (!grouped[e.name]) grouped[e.name] = {...e, types:[]};
+    grouped[e.name].types.push(e.type);
+  });
+
+  let html = `<div class="detail-date">${y}.${m}.${d}</div>`;
+  Object.values(grouped).forEach(g => {
+    const badges = g.types.map(t => {
+      if (t==='sub-start') return `<span class="ipo-badge" style="background:var(--teal-light);color:var(--teal-dark)">청약 시작</span>`;
+      if (t==='sub-end')   return `<span class="ipo-badge" style="background:#C0DD97;color:#173404">청약 종료</span>`;
+      return `<span class="ipo-badge" style="background:var(--amber-light);color:var(--amber-dark)">상장</span>`;
+    }).join('');
+    html += `<div class="ipo-row">
+      <div>
+        <div class="ipo-name">${g.name}</div>
+        <div class="ipo-tags">${badges}</div>
+      </div>
+      <div class="ipo-dates">
+        청약 ${g.subStart.slice(5)} ~ ${g.subEnd.slice(5)}<br>
+        상장 ${g.listDate ? g.listDate.slice(5) : '미정'}
+      </div>
+    </div>`;
+  });
+  panel.innerHTML = html;
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function renderUpcoming() {
+  const upcoming = IPOS
+    .filter(i => parseYMD(i.subStart) >= today)
+    .sort((a,b) => a.subStart.localeCompare(b.subStart))
+    .slice(0, 5);
+
+  document.getElementById('upcomingList').innerHTML = upcoming.map(ipo => {
+    const diff = diffDays(parseYMD(ipo.subStart), today);
+    const dday = diff === 0 ? 'D-day' : `D-${diff}`;
+    const ddayCls = diff <= 3 ? 'dday-soon' : 'dday-future';
+    return `<div class="upcoming-card">
+      <div>
+        <div class="upcoming-name">${ipo.name}</div>
+        <div class="upcoming-period">청약 ${ipo.subStart.slice(5)} ~ ${ipo.subEnd.slice(5)} · 상장 ${ipo.listDate ? ipo.listDate.slice(5) : '미정'}</div>
+      </div>
+      <div class="upcoming-dday ${ddayCls}">${dday}</div>
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
